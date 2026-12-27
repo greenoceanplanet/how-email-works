@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How email gets delivered: SMTP, MX, SPF, DKIM and DMARC explained</title>
+<meta name="description" content="An illustrated, interactive guide to how an email travels from the sender's screen to the recipient's mailbox, and what SMTP, MX, SPF, DKIM and DMARC each do.">
+<link rel="canonical" href="https://greenoceanplanet.github.io/how-email-works/en/">
+<link rel="alternate" hreflang="ko" href="https://greenoceanplanet.github.io/how-email-works/">
+<link rel="alternate" hreflang="en" href="https://greenoceanplanet.github.io/how-email-works/en/">
+<link rel="alternate" hreflang="x-default" href="https://greenoceanplanet.github.io/how-email-works/en/">
+<meta property="og:url" content="https://greenoceanplanet.github.io/how-email-works/en/">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="How email gets delivered: SMTP, MX, SPF, DKIM and DMARC explained">
+<meta property="og:description" content="An illustrated, interactive guide to how an email travels from the sender's screen to the recipient's mailbox, and what SMTP, MX, SPF, DKIM and DMARC each do.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1728);--ink:light-dark(#14213a,#e8eefa);--sub:light-dark(#4b5870,#a9b7d0);--line:light-dark(#c9d3e4,#33425f);--pale:light-dark(#e9f0fc,#17253f);--blue:#1b4b9b;--red:light-dark(#c91f28,#ff7a7a);--ok:light-dark(#14663f,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font-size:clamp(32px,5.5vw,50px);line-height:1.12;margin:0 0 12px}h2{font-size:clamp(24px,3.4vw,32px);line-height:1.25;margin:0 0 10px}h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:66ch}
+button{font-family:inherit;font-size:16px;font-weight:500;line-height:1.3;min-height:44px;padding:9px 16px;border-radius:6px;cursor:pointer}
+:focus-visible{outline:3px solid #f2b632;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lang{display:flex;justify-content:flex-end;gap:4px;margin:-12px 0 12px}.lang a,.lang b{color:#fff;min-height:44px;padding:9px 12px;font-size:16px}.lang b{font-weight:700;border-bottom:3px solid #fff}
+.stops button{height:100%;vertical-align:top}
+.hero{background:var(--blue);color:#fff}
+.road{position:relative;margin:34px 0 0;padding-top:74px}
+.mail{position:absolute;top:0;left:10%;width:92px;margin-left:-46px;transition:left .6s ease}
+.mail svg,.stops svg{display:block;width:100%}
+.stops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:0;padding:0;border-bottom:4px solid #fff}
+.stops button{width:100%;background:none;border:0;color:#fff;padding:6px 0 10px;font-size:clamp(13px,2vw,17px);border-radius:0;opacity:.7}
+.stops button[aria-current]{opacity:1;font-weight:700;background:#ffffff24}
+.stops svg{max-width:104px;margin:0 auto 6px}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start;padding-top:20px;min-height:170px}
+.say h2{font-size:22px}.say p{margin:0}
+.say code{background:#ffffff26;padding:1px 6px;border-radius:4px;font-size:15px}
+.nav{display:flex;gap:8px}.nav button{background:#fff;color:#14397a;border:0}.nav button:first-child{background:none;color:#fff;border:1px solid #fff}
+.nav button:disabled{opacity:.45;cursor:default}
+@media(max-width:620px){.say{grid-template-columns:minmax(0,1fr);min-height:270px}.mail{width:70px;margin-left:-35px}.road{padding-top:58px}}
+</style>
+<header class="band hero"><div class="in">
+<nav class="lang" aria-label="Language"><a href="../" lang="ko" hreflang="en">한국어</a><b aria-current="page">English</b></nav>
+<h1>How email gets delivered</h1>
+<p>Suppose support@example.com sends a reply to kim@example.net. Select each step to follow the message.</p>
+<div class="road">
+<div class="mail" id="mail" aria-hidden="true"><svg viewBox="0 0 92 62"><rect x="1" y="1" width="90" height="60" rx="4" fill="#d8232a"/><path d="M12 1h12L10 15H1zM40 1h12v5H36zM68 1h12l-4 5H64zM91 12v14l-5 5V17zM91 42v14l-5 5h-5zM1 32l5-5v14l-5 5zM22 61h12l4-5H26zM52 61h12l4-5H56z" fill="#fff"/><rect x="6" y="6" width="80" height="50" fill="#fff"/><path d="M6 6l40 28L86 6" fill="none" stroke="#9db3d8" stroke-width="2"/></svg></div>
+<ol class="stops" id="stops"></ol>
+</div>
+<div class="say"><div aria-live="polite"><h2 id="st"></h2><p id="sd"></p></div><div class="nav"><button id="prev">Back</button><button id="next">Next step</button></div></div>
+</div></header>
+
+<style>
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.pick span{flex-basis:100%;font-weight:700}
+.pick button{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.pick button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:10px}
+.env{border:12px solid;border-image:repeating-linear-gradient(135deg,#d8232a 0 14px,#fff 14px 24px,#2a62bd 24px 38px,#fff 38px 48px) 12;background:var(--pale);padding:18px}
+.letter{background:var(--bg);padding:16px;margin-top:16px;border:1px solid var(--line)}.letter+.letter{margin-top:0;border-top:0}
+dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt{color:var(--sub)}dd{margin:0;font-weight:500}
+.chk{list-style:none;margin:0;padding:0}.chk li{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:10px}
+.chk b.y{color:var(--ok)}.chk b.n{color:var(--red)}.chk small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
+.out{background:var(--blue);color:#fff;padding:18px;margin-top:8px}.out strong{display:block;font-size:22px;line-height:1.35;margin-bottom:4px}.out p{margin:0}
+@media(max-width:480px){dl{grid-template-columns:5.2em minmax(0,1fr)}.env,.letter{padding:10px}.letter dl{font-size:15px}}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="band"><div class="in">
+<h2>An email has an envelope and a letter</h2>
+<p>Servers use the envelope for delivery, and the recipient sees only the letter. Anyone can write anything in the letter's "From" field, so the receiving server runs its own checks. Change the settings to see how the result changes.</p>
+<div class="pick" id="who"><span>Who sends it, and through which server?</span></div>
+<div class="pick" id="pol"><span>DMARC policy published for example.com</span></div>
+<div class="lab">
+<div class="env"><h3>Envelope</h3><dl><dt>Return address</dt><dd id="ret"></dd><dt>Deliver to</dt><dd>kim@example.net</dd></dl>
+<div class="letter"><h3>Letter: headers</h3><dl><dt>From</dt><dd>support@example.com</dd><dt>Subject</dt><dd id="sub"></dd><dt>DKIM signature</dt><dd id="sig"></dd></dl></div>
+<div class="letter"><h3>Letter: body</h3><span id="body"></span></div></div>
+<div><h3>Checks by the receiving server</h3><ul class="chk" id="chk"></ul><div class="out" aria-live="polite"><strong id="ot"></strong><p id="od"></p></div></div>
+</div>
+<p style="margin-top:16px;color:var(--sub);font-size:14px">Addresses and messages are examples. The receiving server makes the final decision, so real results may differ.</p>
+</div></section>
+
+<style>
+.dns{background:var(--pale)}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--sub);font-weight:500}tbody td:first-child{font-weight:700;white-space:nowrap}
+@media(max-width:600px){thead{display:none}tr{display:block;border-top:1px solid var(--line);padding:12px 0}td{display:block;border:0;padding:1px 0}}
+</style>
+<section class="band dns"><div class="in">
+<h2>DNS holds the public instructions for a domain</h2>
+<p>A domain is only a name and does not carry mail itself. Other servers look up the records below to decide where to deliver and whom to trust. The examples show a domain that already uses a sending service.</p>
+<table><thead><tr><th>Record</th><th>What it tells other servers</th><th>Example for example.com</th></tr></thead><tbody>
+<tr><td>A, CNAME</td><td>Which server hosts the website</td><td>Address of the web host</td></tr>
+<tr><td>MX</td><td>Which server accepts mail for this domain</td><td>Server name of the inbound mail service</td></tr>
+<tr><td>SPF</td><td>Which servers may send mail for this domain</td><td>Inbound and sending services listed</td></tr>
+<tr><td>DKIM</td><td>The public key that verifies mail signatures</td><td>Key provided by the sending service</td></tr>
+<tr><td>DMARC</td><td>What to do with mail that fails the checks</td><td>Start with p=none, then tighten after review</td></tr>
+</tbody></table>
+</div></section>
+
+<style>
+.use{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:20px}.use div{border-top:4px solid var(--blue);padding-top:14px}.use p{margin:0 0 8px}.use strong{font-size:20px;display:block;margin-bottom:6px}
+@media(max-width:760px){.use{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:14px;color:var(--sub)}footer a{color:inherit}
+</style>
+<section class="band"><div class="in">
+<h2>Choose a sending server to suit the job</h2>
+<p>Sending mail requires a sending server. Mail from a self-run server is easily marked as spam, so most people use a provider with an established reputation.</p>
+<div class="use">
+<div><h3>Replying to customers</h3><strong>Gmail SMTP</strong><p>No extra account is needed. The signing domain differs, so DMARC does not pass. Do not raise the policy to quarantine or reject while you use it.</p></div>
+<div><h3>Automated mail, such as sign-up confirmations</h3><strong>A sending service such as Resend</strong><p>Signs as example.com and records deliveries and bounces. Resend is free up to 3,000 emails a month and 100 a day.</p></div>
+<div><h3>Newsletters</h3><strong>A sending service such as Resend</strong><p>Manages subscribers and unsubscribes. Resend is free up to 1,000 contacts. You need consent from subscribers and an unsubscribe link.</p></div>
+</div></div></section>
+</main>
+<footer class="band" style="padding-top:0"><div class="in">Prices as of December 2026. Sources: <a href="https://resend.com/pricing">Resend pricing</a>, <a href="https://support.google.com/mail/answer/81126">Gmail sender guidelines</a></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const w='#fff',b='#8fb0e6',r='#e4464c';
+const server=c=>`<rect x="24" y="12" width="52" height="62" rx="4" fill="${w}"/><path d="M62 12h10a4 4 0 0 1 4 4v54a4 4 0 0 1-4 4H62z" fill="${b}"/><path d="M31 26h24M31 42h24M31 58h24" stroke="#1b4b9b" stroke-width="5"/><circle cx="69" cy="26" r="3" fill="${c}"/>`;
+const S=[
+['Your screen',`<rect x="14" y="16" width="72" height="46" rx="4" fill="${w}"/><rect x="20" y="22" width="60" height="34" fill="${b}"/><path d="M6 68h88l-6 7H12z" fill="${w}"/>`,'You write the message','You write in a mail app such as Gmail and choose <code>support@example.com</code> as the sender. Nothing has been sent yet.'],
+['Sending server',server(r),'The sending server takes over','When you press Send, the message goes to a sending server using a protocol called SMTP. Gmail SMTP and Resend are both sending servers.'],
+['DNS lookup',`<path d="M50 20C40 12 26 12 16 16v54c10-4 24-4 34 4 10-8 24-8 34-4V16c-10-4-24-4-34 4z" fill="${w}"/><path d="M50 20v54c10-8 24-8 34-4V16c-10-4-24-4-34 4z" fill="${b}"/><path d="M23 30h18M23 42h18M23 54h18" stroke="#1b4b9b" stroke-width="4"/>`,'It looks up where to deliver','The address alone does not say which computer to contact. The sending server asks DNS which server accepts mail for <code>example.net</code>, and the MX record gives the answer.'],
+['Receiving server',server('#2fa36b'),'The receiving server checks it','The sending server connects and hands over the message. The receiving server uses SPF, DKIM and DMARC to check whether it really came from <code>example.com</code>.'],
+['Mailbox',`<path d="M18 74V36a18 18 0 0 1 18-18h30a18 18 0 0 1 18 18v38z" fill="${r}"/><path d="M18 74V36a18 18 0 0 1 36 0v38z" fill="${w}"/><path d="M27 40h18" stroke="#1b4b9b" stroke-width="5"/><path d="M66 40V24h12v8H70v8z" fill="${w}"/>`,'It lands in the mailbox','The server weighs the check results, the content and the sender’s reputation, then files the message in the inbox or spam folder, where the recipient can see it.']];
+const W=[
+{n:'You, through Gmail SMTP',ret:'Your Gmail address',sig:'gmail.com',sub:'Re: Your question',body:'Hello, and thank you for getting in touch.',spf:'The server is authorised by gmail.com',dk:'The gmail.com signature is valid',ok:0},
+{n:'You, through Resend',ret:'bounce@send.example.com',sig:'example.com',sub:'Re: Your question',body:'Hello, and thank you for getting in touch.',spf:'The server is authorised by send.example.com',dk:'The example.com signature is valid',ok:1},
+{n:'An impostor, from their own server',ret:'x@fake-sender.example',sig:'fake-sender.example',sub:'Please re-enter your payment details',body:'Follow the link below and enter your card details.',spf:'The server is authorised by fake-sender.example',dk:'The fake-sender.example signature is valid',ok:0}];
+const P=['No record','none','quarantine','reject'];
+let s={step:0,who:0,pol:0};
+const btn=(box,arr,key)=>arr.forEach((t,i)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{s[key]=i;draw()};$(box).append(e)});
+$('stops').innerHTML=S.map(x=>`<li><button type="button"><svg viewBox="0 0 100 80" aria-hidden="true">${x[1]}</svg>${x[0]}</button></li>`).join('');
+const stops=[...$('stops').querySelectorAll('button')];
+stops.forEach((e,i)=>e.onclick=()=>{s.step=i;draw()});
+btn('who',W.map(x=>x.n),'who');btn('pol',P,'pol');
+$('prev').onclick=()=>{s.step=Math.max(0,s.step-1);draw()};
+$('next').onclick=()=>{s.step=(s.step+1)%5;draw()};
+function draw(){
+ const x=S[s.step],m=W[s.who];
+ $('mail').style.left=10+20*s.step+'%';$('st').textContent=x[2];$('sd').innerHTML=x[3];
+ stops.forEach((e,i)=>i===s.step?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current'));
+ $('prev').disabled=!s.step;$('next').textContent=s.step===4?'Start over':'Next step';
+ for(const k of['who','pol'])$(k).querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',i===s[k]));
+ for(const k of['ret','sig','sub','body'])$(k).textContent=m[k];
+ const dm=!s.pol?['-','','There is no DMARC record, so this check is skipped']:m.ok?['Pass','y','The From domain and the verified domain are both example.com']:['Fail','n','From says example.com, but the verified domain is '+m.sig];
+ $('chk').innerHTML=[['SPF','Looks at the return address',m.spf,'Pass','y'],['DKIM','Looks at the signature',m.dk,'Pass','y'],['DMARC','Compares them with the From address',dm[2],dm[0],dm[1]]].map(c=>`<li><b>${c[0]}</b><span>${c[1]}<small>${c[2]}</small></span><b class="${c[4]}">${c[3]}</b></li>`).join('');
+ const o=m.ok?['Delivered as authenticated mail','All domains match. If the content and reputation are fine, it goes to the inbox.']
+ :s.pol<2?(s.who===2?['The forged message may be delivered','SPF and DKIM pass for the impostor’s own domain. '+(s.pol?'The none policy asks for no action on failure':'No policy is published')+', so only spam filters stand in the way.']:['Usually delivered','Individual replies normally arrive. The domains differ, so it is trusted less than mail sent through Resend.'])
+ :s.pol===2?[s.who===2?'The forged message goes to spam':'Your own reply goes to spam too','The quarantine policy asks the receiving server to treat it as suspicious.']
+ :[s.who===2?'The forged message is rejected':'Your own reply is rejected too','The reject policy asks the receiving server to refuse it.'+(s.who?'':' This is why you should avoid this policy while using Gmail SMTP.')];
+ $('ot').textContent=o[0];$('od').textContent=o[1];
+}
+draw();
+}
+</script>
+</body>
+</html>

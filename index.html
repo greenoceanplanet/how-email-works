@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이메일이 배달되는 과정: SMTP, MX, SPF, DKIM, DMARC 쉬운 설명</title>
+<meta name="description" content="이메일이 보내는 사람의 화면에서 받는 사람의 메일함까지 가는 과정을 그림으로 설명합니다. SMTP, MX, SPF, DKIM, DMARC의 역할을 직접 눌러 보며 확인할 수 있습니다.">
+<link rel="canonical" href="https://greenoceanplanet.github.io/how-email-works/">
+<link rel="alternate" hreflang="ko" href="https://greenoceanplanet.github.io/how-email-works/">
+<link rel="alternate" hreflang="en" href="https://greenoceanplanet.github.io/how-email-works/en/">
+<link rel="alternate" hreflang="x-default" href="https://greenoceanplanet.github.io/how-email-works/en/">
+<meta property="og:url" content="https://greenoceanplanet.github.io/how-email-works/">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="이메일이 배달되는 과정: SMTP, MX, SPF, DKIM, DMARC 쉬운 설명">
+<meta property="og:description" content="이메일이 보내는 사람의 화면에서 받는 사람의 메일함까지 가는 과정을 그림으로 설명합니다. SMTP, MX, SPF, DKIM, DMARC의 역할을 직접 눌러 보며 확인할 수 있습니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1728);--ink:light-dark(#14213a,#e8eefa);--sub:light-dark(#4b5870,#a9b7d0);--line:light-dark(#c9d3e4,#33425f);--pale:light-dark(#e9f0fc,#17253f);--blue:#1b4b9b;--red:light-dark(#c91f28,#ff7a7a);--ok:light-dark(#14663f,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font-size:clamp(32px,5.5vw,50px);line-height:1.12;margin:0 0 12px}h2{font-size:clamp(24px,3.4vw,32px);line-height:1.25;margin:0 0 10px}h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:66ch}
+button{font-family:inherit;font-size:16px;font-weight:500;line-height:1.3;min-height:44px;padding:9px 16px;border-radius:6px;cursor:pointer}
+:focus-visible{outline:3px solid #f2b632;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lang{display:flex;justify-content:flex-end;gap:4px;margin:-12px 0 12px}.lang a,.lang b{color:#fff;min-height:44px;padding:9px 12px;font-size:16px}.lang b{font-weight:700;border-bottom:3px solid #fff}
+.stops button{height:100%;vertical-align:top}
+.hero{background:var(--blue);color:#fff}
+.road{position:relative;margin:34px 0 0;padding-top:74px}
+.mail{position:absolute;top:0;left:10%;width:92px;margin-left:-46px;transition:left .6s ease}
+.mail svg,.stops svg{display:block;width:100%}
+.stops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:0;padding:0;border-bottom:4px solid #fff}
+.stops button{width:100%;background:none;border:0;color:#fff;padding:6px 0 10px;font-size:clamp(13px,2vw,17px);border-radius:0;opacity:.7}
+.stops button[aria-current]{opacity:1;font-weight:700;background:#ffffff24}
+.stops svg{max-width:104px;margin:0 auto 6px}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start;padding-top:20px;min-height:170px}
+.say h2{font-size:22px}.say p{margin:0}
+.say code{background:#ffffff26;padding:1px 6px;border-radius:4px;font-size:15px}
+.nav{display:flex;gap:8px}.nav button{background:#fff;color:#14397a;border:0}.nav button:first-child{background:none;color:#fff;border:1px solid #fff}
+.nav button:disabled{opacity:.45;cursor:default}
+@media(max-width:620px){.say{grid-template-columns:minmax(0,1fr);min-height:270px}.mail{width:70px;margin-left:-35px}.road{padding-top:58px}}
+</style>
+<header class="band hero"><div class="in">
+<nav class="lang" aria-label="Language"><b aria-current="page">한국어</b><a href="en/" lang="en" hreflang="en">English</a></nav>
+<h1>이메일이 배달되는 과정</h1>
+<p>support@example.com에서 kim@example.net으로 답장을 보낸다고 가정했습니다. 단계를 눌러 메일을 따라가 보세요.</p>
+<div class="road">
+<div class="mail" id="mail" aria-hidden="true"><svg viewBox="0 0 92 62"><rect x="1" y="1" width="90" height="60" rx="4" fill="#d8232a"/><path d="M12 1h12L10 15H1zM40 1h12v5H36zM68 1h12l-4 5H64zM91 12v14l-5 5V17zM91 42v14l-5 5h-5zM1 32l5-5v14l-5 5zM22 61h12l4-5H26zM52 61h12l4-5H56z" fill="#fff"/><rect x="6" y="6" width="80" height="50" fill="#fff"/><path d="M6 6l40 28L86 6" fill="none" stroke="#9db3d8" stroke-width="2"/></svg></div>
+<ol class="stops" id="stops"></ol>
+</div>
+<div class="say"><div aria-live="polite"><h2 id="st"></h2><p id="sd"></p></div><div class="nav"><button id="prev">이전</button><button id="next">다음 단계</button></div></div>
+</div></header>
+
+<style>
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.pick span{flex-basis:100%;font-weight:700}
+.pick button{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.pick button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:10px}
+.env{border:12px solid;border-image:repeating-linear-gradient(135deg,#d8232a 0 14px,#fff 14px 24px,#2a62bd 24px 38px,#fff 38px 48px) 12;background:var(--pale);padding:18px}
+.letter{background:var(--bg);padding:16px;margin-top:16px;border:1px solid var(--line)}.letter+.letter{margin-top:0;border-top:0}
+dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt{color:var(--sub)}dd{margin:0;font-weight:500}
+.chk{list-style:none;margin:0;padding:0}.chk li{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:10px}
+.chk b.y{color:var(--ok)}.chk b.n{color:var(--red)}.chk small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
+.out{background:var(--blue);color:#fff;padding:18px;margin-top:8px}.out strong{display:block;font-size:22px;line-height:1.35;margin-bottom:4px}.out p{margin:0}
+@media(max-width:480px){dl{grid-template-columns:5.2em minmax(0,1fr)}.env,.letter{padding:10px}.letter dl{font-size:15px}}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="band"><div class="in">
+<h2>메일은 봉투와 편지로 나뉘어 있습니다</h2>
+<p>봉투는 서버끼리 배달할 때 쓰고, 받는 사람은 편지만 봅니다. 편지의 "보낸 사람" 칸은 누구나 마음대로 적을 수 있어서 받는 서버가 따로 검사합니다. 조건을 바꾸면 결과가 달라집니다.</p>
+<div class="pick" id="who"><span>누가 어떤 서버로 보내나요?</span></div>
+<div class="pick" id="pol"><span>example.com에 적어 둔 DMARC 정책</span></div>
+<div class="lab">
+<div class="env"><h3>봉투</h3><dl><dt>반송 주소</dt><dd id="ret"></dd><dt>배달할 곳</dt><dd>kim@example.net</dd></dl>
+<div class="letter"><h3>편지의 헤더</h3><dl><dt>보낸 사람</dt><dd>support@example.com</dd><dt>제목</dt><dd id="sub"></dd><dt>DKIM 서명</dt><dd id="sig"></dd></dl></div>
+<div class="letter"><h3>편지의 본문</h3><span id="body"></span></div></div>
+<div><h3>받는 서버의 검사</h3><ul class="chk" id="chk"></ul><div class="out" aria-live="polite"><strong id="ot"></strong><p id="od"></p></div></div>
+</div>
+<p style="margin-top:16px;color:var(--sub);font-size:14px">주소와 내용은 설명용 예시입니다. 최종 처리는 받는 서버가 정하므로 실제 결과는 다를 수 있습니다.</p>
+</div></section>
+
+<style>
+.dns{background:var(--pale)}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--sub);font-weight:500}tbody td:first-child{font-weight:700;white-space:nowrap}
+@media(max-width:600px){thead{display:none}tr{display:block;border-top:1px solid var(--line);padding:12px 0}td{display:block;border:0;padding:1px 0}}
+</style>
+<section class="band dns"><div class="in">
+<h2>DNS는 도메인에 관한 안내를 적어 두는 곳입니다</h2>
+<p>도메인은 이름일 뿐이고 메일을 직접 나르지 않습니다. 다른 서버들이 아래 기록을 조회해서 어디로 배달할지, 누구를 믿을지 판단합니다. 오른쪽은 발송 서비스까지 연결한 도메인의 예시입니다.</p>
+<table><thead><tr><th>기록</th><th>알려 주는 내용</th><th>example.com의 예시</th></tr></thead><tbody>
+<tr><td>A, CNAME</td><td>웹사이트가 있는 서버</td><td>웹 호스팅 서버의 주소</td></tr>
+<tr><td>MX</td><td>이 도메인으로 온 메일을 받는 서버</td><td>메일 수신 서비스의 서버 이름</td></tr>
+<tr><td>SPF</td><td>이 도메인으로 메일을 보내도 되는 서버</td><td>수신 서비스와 발송 서비스를 등록</td></tr>
+<tr><td>DKIM</td><td>메일 서명이 진짜인지 확인하는 공개 열쇠</td><td>발송 서비스가 알려 준 열쇠</td></tr>
+<tr><td>DMARC</td><td>검사에 실패한 메일을 어떻게 처리할지</td><td>p=none으로 시작해 확인 후 강화</td></tr>
+</tbody></table>
+</div></section>
+
+<style>
+.use{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:20px}.use div{border-top:4px solid var(--blue);padding-top:14px}.use p{margin:0 0 8px}.use strong{font-size:20px;display:block;margin-bottom:6px}
+@media(max-width:760px){.use{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:14px;color:var(--sub)}footer a{color:inherit}
+</style>
+<section class="band"><div class="in">
+<h2>발송 서버는 용도에 맞게 고르면 됩니다</h2>
+<p>메일을 보내려면 발송 서버가 필요합니다. 직접 운영하면 스팸으로 분류되기 쉬워서 보통 이미 신뢰를 쌓은 서버를 빌려 씁니다.</p>
+<div class="use">
+<div><h3>고객 문의에 답장</h3><strong>Gmail SMTP</strong><p>추가 가입이 필요 없습니다. 서명 도메인이 달라 DMARC는 통과하지 못하므로, 쓰는 동안 정책을 quarantine이나 reject로 올리지 않습니다.</p></div>
+<div><h3>가입 확인 같은 자동 메일</h3><strong>Resend 등 발송 서비스</strong><p>example.com으로 서명하고, 도착과 반송을 기록합니다. Resend는 월 3,000통, 하루 100통까지 무료입니다.</p></div>
+<div><h3>뉴스레터</h3><strong>Resend 등 발송 서비스</strong><p>구독자 목록과 수신 거부를 관리합니다. Resend는 구독자 1,000명까지 무료입니다. 수신 동의와 수신 거부 링크가 필요합니다.</p></div>
+</div></div></section>
+</main>
+<footer class="band" style="padding-top:0"><div class="in">요금은 2026년 12월 기준입니다. 참고: <a href="https://resend.com/pricing">Resend 요금</a>, <a href="https://support.google.com/mail/answer/81126">Gmail 발신자 가이드라인</a></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const w='#fff',b='#8fb0e6',r='#e4464c';
+const server=c=>`<rect x="24" y="12" width="52" height="62" rx="4" fill="${w}"/><path d="M62 12h10a4 4 0 0 1 4 4v54a4 4 0 0 1-4 4H62z" fill="${b}"/><path d="M31 26h24M31 42h24M31 58h24" stroke="#1b4b9b" stroke-width="5"/><circle cx="69" cy="26" r="3" fill="${c}"/>`;
+const S=[
+['내 화면',`<rect x="14" y="16" width="72" height="46" rx="4" fill="${w}"/><rect x="20" y="22" width="60" height="34" fill="${b}"/><path d="M6 68h88l-6 7H12z" fill="${w}"/>`,'메일을 씁니다','Gmail 같은 메일 앱에서 글을 쓰고 보낸 사람을 <code>support@example.com</code>으로 고릅니다. 아직 어디에도 전달되지 않았습니다.'],
+['발송 서버',server(r),'발송 서버에 맡깁니다','보내기를 누르면 메일이 발송 서버로 넘어갑니다. 이때 쓰는 통신 규칙이 SMTP입니다. Gmail SMTP나 Resend가 이 발송 서버에 해당합니다.'],
+['DNS 조회',`<path d="M50 20C40 12 26 12 16 16v54c10-4 24-4 34 4 10-8 24-8 34-4V16c-10-4-24-4-34 4z" fill="${w}"/><path d="M50 20v54c10-8 24-8 34-4V16c-10-4-24-4-34 4z" fill="${b}"/><path d="M23 30h18M23 42h18M23 54h18" stroke="#1b4b9b" stroke-width="4"/>`,'배달할 서버를 찾습니다','주소만으로는 어느 컴퓨터로 가야 하는지 알 수 없습니다. 발송 서버가 DNS에 <code>example.net</code>의 메일을 받는 서버를 묻고, MX 기록에서 답을 얻습니다.'],
+['받는 서버',server('#2fa36b'),'받는 서버가 검사합니다','발송 서버가 상대의 메일 서버에 접속해 메일을 건넵니다. 받는 서버는 이 메일이 정말 <code>example.com</code>에서 온 것인지 SPF, DKIM, DMARC로 확인합니다.'],
+['메일함',`<path d="M18 74V36a18 18 0 0 1 18-18h30a18 18 0 0 1 18 18v38z" fill="${r}"/><path d="M18 74V36a18 18 0 0 1 36 0v38z" fill="${w}"/><path d="M27 40h18" stroke="#1b4b9b" stroke-width="5"/><path d="M66 40V24h12v8H70v8z" fill="${w}"/>`,'메일함에 들어갑니다','검사 결과와 내용, 발송 서버의 평판을 함께 보고 받은편지함이나 스팸함에 넣습니다. 받는 사람은 이때 메일을 보게 됩니다.']];
+const W=[
+{n:'내가 Gmail SMTP로',ret:'내 Gmail 주소',sig:'gmail.com',sub:'문의하신 내용 답변드립니다',body:'안녕하세요. 문의 주셔서 감사합니다.',spf:'gmail.com이 허락한 서버입니다',dk:'gmail.com의 서명이 맞습니다',ok:0},
+{n:'내가 Resend로',ret:'bounce@send.example.com',sig:'example.com',sub:'문의하신 내용 답변드립니다',body:'안녕하세요. 문의 주셔서 감사합니다.',spf:'send.example.com이 허락한 서버입니다',dk:'example.com의 서명이 맞습니다',ok:1},
+{n:'사칭범이 자기 서버로',ret:'x@fake-sender.example',sig:'fake-sender.example',sub:'결제 정보를 다시 입력해 주세요',body:'아래 링크를 눌러 카드 정보를 입력하세요.',spf:'fake-sender.example이 허락한 서버입니다',dk:'fake-sender.example의 서명이 맞습니다',ok:0}];
+const P=['없음','none','quarantine','reject'];
+let s={step:0,who:0,pol:0};
+const btn=(box,arr,key)=>arr.forEach((t,i)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.onclick=()=>{s[key]=i;draw()};$(box).append(e)});
+$('stops').innerHTML=S.map(x=>`<li><button type="button"><svg viewBox="0 0 100 80" aria-hidden="true">${x[1]}</svg>${x[0]}</button></li>`).join('');
+const stops=[...$('stops').querySelectorAll('button')];
+stops.forEach((e,i)=>e.onclick=()=>{s.step=i;draw()});
+btn('who',W.map(x=>x.n),'who');btn('pol',P,'pol');
+$('prev').onclick=()=>{s.step=Math.max(0,s.step-1);draw()};
+$('next').onclick=()=>{s.step=(s.step+1)%5;draw()};
+function draw(){
+ const x=S[s.step],m=W[s.who];
+ $('mail').style.left=10+20*s.step+'%';$('st').textContent=x[2];$('sd').innerHTML=x[3];
+ stops.forEach((e,i)=>i===s.step?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current'));
+ $('prev').disabled=!s.step;$('next').textContent=s.step===4?'처음부터':'다음 단계';
+ for(const k of['who','pol'])$(k).querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',i===s[k]));
+ for(const k of['ret','sig','sub','body'])$(k).textContent=m[k];
+ const dm=!s.pol?['-','','DMARC 기록이 없어 이 검사를 하지 않습니다']:m.ok?['통과','y','보낸 사람과 확인된 도메인이 example.com으로 같습니다']:['실패','n','보낸 사람은 example.com인데 확인된 도메인은 '+m.sig+'입니다'];
+ $('chk').innerHTML=[['SPF','봉투의 반송 주소를 봅니다',m.spf,'통과','y'],['DKIM','헤더의 서명을 봅니다',m.dk,'통과','y'],['DMARC','보낸 사람과 비교합니다',dm[2],dm[0],dm[1]]].map(c=>`<li><b>${c[0]}</b><span>${c[1]}<small>${c[2]}</small></span><b class="${c[4]}">${c[3]}</b></li>`).join('');
+ const o=m.ok?['인증된 메일로 배달','도메인이 모두 일치합니다. 내용과 평판에 문제가 없으면 받은편지함에 들어갑니다.']
+ :s.pol<2?(s.who===2?['사칭 메일도 배달될 수 있음','SPF와 DKIM은 사칭범 자신의 도메인으로 통과합니다. '+(s.pol?'none은 실패해도 조치하지 말라는 뜻이라':'처리 방침이 없어')+' 스팸 필터에만 의존하게 됩니다.']:['대체로 배달됨','한 통씩 보내는 답장은 보통 도착합니다. 도메인이 달라 신뢰도는 Resend보다 낮습니다.'])
+ :s.pol===2?[s.who===2?'사칭 메일이 스팸함으로':'내 답장도 스팸함으로','정책이 quarantine이라 받는 서버에 의심 메일로 처리해 달라고 요청합니다.']
+ :[s.who===2?'사칭 메일이 거부됨':'내 답장도 거부됨','정책이 reject라 받는 서버에 메일을 받지 말라고 요청합니다.'+(s.who?'':' Gmail SMTP를 쓰는 동안 이 정책을 피해야 하는 이유입니다.')];
+ $('ot').textContent=o[0];$('od').textContent=o[1];
+}
+draw();
+}
+</script>
+</body>
+</html>
