@@ -68,9 +68,12 @@ button{font-family:inherit;font-size:16px;font-weight:500;line-height:1.3;min-he
 dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt{color:var(--sub)}dd{margin:0;font-weight:500}
 .chk{list-style:none;margin:0;padding:0}.chk li{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:10px}
 .chk b.y{color:var(--ok)}.chk b.n{color:var(--red)}.chk small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
+.chk small.now{color:var(--ink);margin-top:6px}
+.terms{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;margin-top:12px}.terms div{border-top:1px solid var(--line);padding-top:12px}.terms dt{color:var(--ink);font-weight:700}.terms dd{font-weight:400}
 .out{background:var(--blue);color:#fff;padding:18px;margin-top:8px}.out strong{display:block;font-size:22px;line-height:1.35;margin-bottom:4px}.out p{margin:0}
 @media(max-width:480px){dl{grid-template-columns:5.2em minmax(0,1fr)}.env,.letter{padding:10px}.letter dl{font-size:15px}}
 @media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.terms{grid-template-columns:minmax(0,1fr)}}
 </style>
 <main>
 <section class="band"><div class="in">
@@ -78,6 +81,7 @@ dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt
 <p>Servers use the envelope for delivery, and the recipient sees only the letter. Anyone can write anything in the letter's "From" field, so the receiving server runs its own checks. Change the settings to see how the result changes.</p>
 <div class="pick" id="who"><span>Who sends it, and through which server?</span></div>
 <div class="pick" id="pol"><span>DMARC policy published for example.com</span></div>
+<p id="pd" aria-live="polite"></p>
 <div class="lab">
 <div class="env"><h3>Envelope</h3><dl><dt>Return address</dt><dd id="ret"></dd><dt>Deliver to</dt><dd>kim@example.net</dd></dl>
 <div class="letter"><h3>Letter: headers</h3><dl><dt>From</dt><dd>support@example.com</dd><dt>Subject</dt><dd id="sub"></dd><dt>DKIM signature</dt><dd id="sig"></dd></dl></div>
@@ -85,21 +89,31 @@ dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt
 <div><h3>Checks by the receiving server</h3><ul class="chk" id="chk"></ul><div class="out" aria-live="polite"><strong id="ot"></strong><p id="od"></p></div></div>
 </div>
 <p style="margin-top:16px;color:var(--sub);font-size:14px">Addresses and messages are examples. The receiving server makes the final decision, so real results may differ.</p>
+<h3 style="margin-top:32px">Terms used on this page</h3>
+<dl class="terms">
+<div><dt>Domain</dt><dd>From Latin dominium, meaning property. It is the name after the @ in an address. The domain of support@example.com is example.com.</dd></div>
+<div><dt>DNS</dt><dd>Domain Name System. The system used to look up information about a domain. MX, SPF, DKIM and DMARC records are all published here.</dd></div>
+<div><dt>MX</dt><dd>Mail Exchange. The DNS record that says which server accepts mail for a domain.</dd></div>
+<div><dt>SMTP</dt><dd>Simple Mail Transfer Protocol. The rules for handing mail to a server and passing it between servers. Gmail SMTP means using Google’s sending server.</dd></div>
+<div><dt>Header</dt><dd>From the word head. The information placed before the body, such as the sender, recipient, subject and signature.</dd></div>
+<div><dt>Return address</dt><dd>Also called the bounce address. Delivery failure notices go here. It can differ from the From address.</dd></div>
+</dl>
 </div></section>
 
 <style>
 .dns{background:var(--pale)}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--sub);font-weight:500}tbody td:first-child{font-weight:700;white-space:nowrap}
+.dns thead th:first-child{width:38%}.dns td small{display:block;white-space:normal;font-weight:400;font-size:14px;line-height:1.5;color:var(--sub);padding-right:10px}
 @media(max-width:600px){thead{display:none}tr{display:block;border-top:1px solid var(--line);padding:12px 0}td{display:block;border:0;padding:1px 0}}
 </style>
 <section class="band dns"><div class="in">
 <h2>DNS holds the public instructions for a domain</h2>
 <p>A domain is only a name and does not carry mail itself. Other servers look up the records below to decide where to deliver and whom to trust. The examples show a domain that already uses a sending service.</p>
 <table><thead><tr><th>Record</th><th>What it tells other servers</th><th>Example for example.com</th></tr></thead><tbody>
-<tr><td>A, CNAME</td><td>Which server hosts the website</td><td>Address of the web host</td></tr>
-<tr><td>MX</td><td>Which server accepts mail for this domain</td><td>Server name of the inbound mail service</td></tr>
-<tr><td>SPF</td><td>Which servers may send mail for this domain</td><td>Inbound and sending services listed</td></tr>
-<tr><td>DKIM</td><td>The public key that verifies mail signatures</td><td>Key provided by the sending service</td></tr>
-<tr><td>DMARC</td><td>What to do with mail that fails the checks</td><td>Start with p=none, then tighten after review</td></tr>
+<tr><td>A, CNAME<small>A stands for Address and CNAME for Canonical Name. A CNAME gives the true domain name behind an alias.</small></td><td>Which server hosts the website</td><td>Address of the web host</td></tr>
+<tr><td>MX<small>Short for Mail Exchange. Servers that handle mail for a domain are called mail exchangers, and the X comes from exchange.</small></td><td>Which server accepts mail for this domain</td><td>Server name of the inbound mail service</td></tr>
+<tr><td>SPF<small>Short for Sender Policy Framework. It originally stood for Sender Permitted From.</small></td><td>Which servers may send mail for this domain</td><td>Inbound and sending services listed</td></tr>
+<tr><td>DKIM<small>Short for DomainKeys Identified Mail. The name combines Yahoo’s DomainKeys and Cisco’s Identified Internet Mail.</small></td><td>The public key that verifies mail signatures</td><td>Key provided by the sending service</td></tr>
+<tr><td>DMARC<small>Short for Domain-based Message Authentication, Reporting and Conformance.</small></td><td>What to do with mail that fails the checks</td><td>Start with p=none, then tighten after review</td></tr>
 </tbody></table>
 </div></section>
 
@@ -151,11 +165,12 @@ function draw(){
  for(const k of['who','pol'])$(k).querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',i===s[k]));
  for(const k of['ret','sig','sub','body'])$(k).textContent=m[k];
  const dm=!s.pol?['-','','There is no DMARC record, so this check is skipped']:m.ok?['Pass','y','The From domain and the verified domain are both example.com']:['Fail','n','From says example.com, but the verified domain is '+m.sig];
- $('chk').innerHTML=[['SPF','Looks at the return address',m.spf,'Pass','y'],['DKIM','Looks at the signature',m.dk,'Pass','y'],['DMARC','Compares them with the From address',dm[2],dm[0],dm[1]]].map(c=>`<li><b>${c[0]}</b><span>${c[1]}<small>${c[2]}</small></span><b class="${c[4]}">${c[3]}</b></li>`).join('');
+ $('chk').innerHTML=[['SPF','Sender Policy Framework: the domain owner’s list of servers allowed to send. The receiving server looks up the domain in the envelope’s return address and checks that the sending server is on the list.',m.spf,'Pass','y'],['DKIM','DomainKeys Identified Mail: a digital signature on the message. The receiving server compares it with the public key in DNS to confirm the signing domain and that the content has not changed.',m.dk,'Pass','y'],['DMARC','Domain-based Message Authentication, Reporting and Conformance: compares the From domain with the domains confirmed by SPF or DKIM. The domain owner also sets what should happen when they differ.',dm[2],dm[0],dm[1]]].map(c=>`<li><b>${c[0]}</b><span>${c[1]}<small class="now">Result for this message: ${c[2]}</small></span><b class="${c[4]}">${c[3]}</b></li>`).join('');
  const o=m.ok?['Delivered as authenticated mail','All domains match. If the content and reputation are fine, it goes to the inbox.']
  :s.pol<2?(s.who===2?['The forged message may be delivered','SPF and DKIM pass for the impostor’s own domain. '+(s.pol?'The none policy asks for no action on failure':'No policy is published')+', so only spam filters stand in the way.']:['Usually delivered','Individual replies normally arrive. The domains differ, so it is trusted less than mail sent through Resend.'])
  :s.pol===2?[s.who===2?'The forged message goes to spam':'Your own reply goes to spam too','The quarantine policy asks the receiving server to treat it as suspicious.']
  :[s.who===2?'The forged message is rejected':'Your own reply is rejected too','The reject policy asks the receiving server to refuse it.'+(s.who?'':' This is why you should avoid this policy while using Gmail SMTP.')];
+ $('pd').textContent=['No record: no DMARC record is published, so the receiving server has no policy to follow.','none: take no special action when a check fails. Used while monitoring.','quarantine: treat mail that fails as suspicious, for example by sending it to spam.','reject: refuse mail that fails.'][s.pol];
  $('ot').textContent=o[0];$('od').textContent=o[1];
 }
 draw();

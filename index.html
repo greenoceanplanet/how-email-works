@@ -68,9 +68,12 @@ button{font-family:inherit;font-size:16px;font-weight:500;line-height:1.3;min-he
 dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt{color:var(--sub)}dd{margin:0;font-weight:500}
 .chk{list-style:none;margin:0;padding:0}.chk li{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:10px}
 .chk b.y{color:var(--ok)}.chk b.n{color:var(--red)}.chk small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
+.chk small.now{color:var(--ink);margin-top:6px}
+.terms{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;margin-top:12px}.terms div{border-top:1px solid var(--line);padding-top:12px}.terms dt{color:var(--ink);font-weight:700}.terms dd{font-weight:400}
 .out{background:var(--blue);color:#fff;padding:18px;margin-top:8px}.out strong{display:block;font-size:22px;line-height:1.35;margin-bottom:4px}.out p{margin:0}
 @media(max-width:480px){dl{grid-template-columns:5.2em minmax(0,1fr)}.env,.letter{padding:10px}.letter dl{font-size:15px}}
 @media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.terms{grid-template-columns:minmax(0,1fr)}}
 </style>
 <main>
 <section class="band"><div class="in">
@@ -78,6 +81,7 @@ dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt
 <p>봉투는 서버끼리 배달할 때 쓰고, 받는 사람은 편지만 봅니다. 편지의 "보낸 사람" 칸은 누구나 마음대로 적을 수 있어서 받는 서버가 따로 검사합니다. 조건을 바꾸면 결과가 달라집니다.</p>
 <div class="pick" id="who"><span>누가 어떤 서버로 보내나요?</span></div>
 <div class="pick" id="pol"><span>example.com에 적어 둔 DMARC 정책</span></div>
+<p id="pd" aria-live="polite"></p>
 <div class="lab">
 <div class="env"><h3>봉투</h3><dl><dt>반송 주소</dt><dd id="ret"></dd><dt>배달할 곳</dt><dd>kim@example.net</dd></dl>
 <div class="letter"><h3>편지의 헤더</h3><dl><dt>보낸 사람</dt><dd>support@example.com</dd><dt>제목</dt><dd id="sub"></dd><dt>DKIM 서명</dt><dd id="sig"></dd></dl></div>
@@ -85,21 +89,31 @@ dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px}dt
 <div><h3>받는 서버의 검사</h3><ul class="chk" id="chk"></ul><div class="out" aria-live="polite"><strong id="ot"></strong><p id="od"></p></div></div>
 </div>
 <p style="margin-top:16px;color:var(--sub);font-size:14px">주소와 내용은 설명용 예시입니다. 최종 처리는 받는 서버가 정하므로 실제 결과는 다를 수 있습니다.</p>
+<h3 style="margin-top:32px">함께 나오는 용어</h3>
+<dl class="terms">
+<div><dt>도메인</dt><dd>영어 domain(영역)에서 온 말이고, 어원은 소유지를 뜻하는 라틴어 dominium입니다. 주소에서 @ 뒤에 오는 이름입니다. support@example.com의 도메인은 example.com입니다.</dd></div>
+<div><dt>DNS</dt><dd>Domain Name System(도메인 이름 시스템)의 약자입니다. 도메인에 관한 정보를 조회하는 시스템입니다. MX, SPF, DKIM, DMARC 기록을 모두 여기에 등록합니다.</dd></div>
+<div><dt>MX</dt><dd>Mail Exchange(메일 교환)의 약자입니다. 그 도메인으로 온 메일을 어느 서버가 받는지 적어 둔 DNS 기록입니다.</dd></div>
+<div><dt>SMTP</dt><dd>Simple Mail Transfer Protocol(간이 메일 전송 규약)의 약자입니다. 메일을 서버로 보내고 서버끼리 전달할 때 쓰는 통신 규칙입니다. Gmail SMTP는 구글의 발송 서버를 이용한다는 뜻입니다.</dd></div>
+<div><dt>헤더</dt><dd>머리를 뜻하는 영어 head에서 온 header입니다. 본문 앞에 붙는 정보입니다. 보낸 사람, 받는 사람, 제목, 서명 등이 들어갑니다.</dd></div>
+<div><dt>반송 주소</dt><dd>반송(返送)은 되돌려 보낸다는 뜻이고, 영어로는 bounce address라고 합니다. 배달에 실패했을 때 알림을 받을 주소입니다. 보낸 사람 주소와 다를 수 있습니다.</dd></div>
+</dl>
 </div></section>
 
 <style>
 .dns{background:var(--pale)}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--sub);font-weight:500}tbody td:first-child{font-weight:700;white-space:nowrap}
+.dns thead th:first-child{width:38%}.dns td small{display:block;white-space:normal;font-weight:400;font-size:14px;line-height:1.5;color:var(--sub);padding-right:10px}
 @media(max-width:600px){thead{display:none}tr{display:block;border-top:1px solid var(--line);padding:12px 0}td{display:block;border:0;padding:1px 0}}
 </style>
 <section class="band dns"><div class="in">
 <h2>DNS는 도메인에 관한 안내를 적어 두는 곳입니다</h2>
 <p>도메인은 이름일 뿐이고 메일을 직접 나르지 않습니다. 다른 서버들이 아래 기록을 조회해서 어디로 배달할지, 누구를 믿을지 판단합니다. 오른쪽은 발송 서비스까지 연결한 도메인의 예시입니다.</p>
 <table><thead><tr><th>기록</th><th>알려 주는 내용</th><th>example.com의 예시</th></tr></thead><tbody>
-<tr><td>A, CNAME</td><td>웹사이트가 있는 서버</td><td>웹 호스팅 서버의 주소</td></tr>
-<tr><td>MX</td><td>이 도메인으로 온 메일을 받는 서버</td><td>메일 수신 서비스의 서버 이름</td></tr>
-<tr><td>SPF</td><td>이 도메인으로 메일을 보내도 되는 서버</td><td>수신 서비스와 발송 서비스를 등록</td></tr>
-<tr><td>DKIM</td><td>메일 서명이 진짜인지 확인하는 공개 열쇠</td><td>발송 서비스가 알려 준 열쇠</td></tr>
-<tr><td>DMARC</td><td>검사에 실패한 메일을 어떻게 처리할지</td><td>p=none으로 시작해 확인 후 강화</td></tr>
+<tr><td>A, CNAME<small>A는 Address(주소), CNAME은 Canonical Name(정식 이름)의 약자입니다. CNAME은 별칭에 연결된 정식 도메인 이름을 적습니다.</small></td><td>웹사이트가 있는 서버</td><td>웹 호스팅 서버의 주소</td></tr>
+<tr><td>MX<small>Mail Exchange(메일 교환)의 약자입니다. 메일을 주고받는 서버를 mail exchanger라고 부른 데서 왔고, X는 Exchange의 x입니다.</small></td><td>이 도메인으로 온 메일을 받는 서버</td><td>메일 수신 서비스의 서버 이름</td></tr>
+<tr><td>SPF<small>Sender Policy Framework(발신자 정책 체계)의 약자입니다. 초기에는 Sender Permitted From(허가된 발신처)의 약자였습니다.</small></td><td>이 도메인으로 메일을 보내도 되는 서버</td><td>수신 서비스와 발송 서비스를 등록</td></tr>
+<tr><td>DKIM<small>DomainKeys Identified Mail(도메인 키로 확인한 메일)의 약자입니다. 야후의 DomainKeys와 시스코의 Identified Internet Mail을 합쳐 만든 이름입니다.</small></td><td>메일 서명이 진짜인지 확인하는 공개 열쇠</td><td>발송 서비스가 알려 준 열쇠</td></tr>
+<tr><td>DMARC<small>Domain-based Message Authentication, Reporting and Conformance(도메인 기반 메일 인증, 보고, 준수)의 약자입니다.</small></td><td>검사에 실패한 메일을 어떻게 처리할지</td><td>p=none으로 시작해 확인 후 강화</td></tr>
 </tbody></table>
 </div></section>
 
@@ -151,11 +165,12 @@ function draw(){
  for(const k of['who','pol'])$(k).querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',i===s[k]));
  for(const k of['ret','sig','sub','body'])$(k).textContent=m[k];
  const dm=!s.pol?['-','','DMARC 기록이 없어 이 검사를 하지 않습니다']:m.ok?['통과','y','보낸 사람과 확인된 도메인이 example.com으로 같습니다']:['실패','n','보낸 사람은 example.com인데 확인된 도메인은 '+m.sig+'입니다'];
- $('chk').innerHTML=[['SPF','봉투의 반송 주소를 봅니다',m.spf,'통과','y'],['DKIM','헤더의 서명을 봅니다',m.dk,'통과','y'],['DMARC','보낸 사람과 비교합니다',dm[2],dm[0],dm[1]]].map(c=>`<li><b>${c[0]}</b><span>${c[1]}<small>${c[2]}</small></span><b class="${c[4]}">${c[3]}</b></li>`).join('');
+ $('chk').innerHTML=[['SPF','Sender Policy Framework의 약자로, 도메인 주인이 발송을 허락한 서버의 목록입니다. 받는 서버는 봉투의 반송 주소에 있는 도메인을 조회해, 메일을 보낸 서버가 목록에 있는지 확인합니다.',m.spf,'통과','y'],['DKIM','DomainKeys Identified Mail의 약자로, 메일에 붙이는 전자 서명입니다. 받는 서버는 헤더의 서명을 DNS의 공개 열쇠와 대조해, 서명한 도메인이 맞는지와 내용이 바뀌지 않았는지 확인합니다.',m.dk,'통과','y'],['DMARC','Domain-based Message Authentication, Reporting and Conformance의 약자로, 보낸 사람의 도메인이 SPF나 DKIM으로 확인된 도메인과 같은지 비교하는 규칙입니다. 다를 때 어떻게 처리할지도 도메인 주인이 정해 둡니다.',dm[2],dm[0],dm[1]]].map(c=>`<li><b>${c[0]}</b><span>${c[1]}<small class="now">이 메일의 결과: ${c[2]}</small></span><b class="${c[4]}">${c[3]}</b></li>`).join('');
  const o=m.ok?['인증된 메일로 배달','도메인이 모두 일치합니다. 내용과 평판에 문제가 없으면 받은편지함에 들어갑니다.']
  :s.pol<2?(s.who===2?['사칭 메일도 배달될 수 있음','SPF와 DKIM은 사칭범 자신의 도메인으로 통과합니다. '+(s.pol?'none은 실패해도 조치하지 말라는 뜻이라':'처리 방침이 없어')+' 스팸 필터에만 의존하게 됩니다.']:['대체로 배달됨','한 통씩 보내는 답장은 보통 도착합니다. 도메인이 달라 신뢰도는 Resend보다 낮습니다.'])
  :s.pol===2?[s.who===2?'사칭 메일이 스팸함으로':'내 답장도 스팸함으로','정책이 quarantine이라 받는 서버에 의심 메일로 처리해 달라고 요청합니다.']
  :[s.who===2?'사칭 메일이 거부됨':'내 답장도 거부됨','정책이 reject라 받는 서버에 메일을 받지 말라고 요청합니다.'+(s.who?'':' Gmail SMTP를 쓰는 동안 이 정책을 피해야 하는 이유입니다.')];
+ $('pd').textContent=['없음: DMARC 기록을 등록하지 않은 상태입니다. 받는 서버가 참고할 처리 방침이 없습니다.','none: 검사에 실패해도 따로 조치하지 말라는 뜻입니다. 상황을 지켜볼 때 씁니다.','quarantine: 검사에 실패한 메일을 스팸함으로 보내는 등 의심 메일로 처리해 달라는 뜻입니다.','reject: 검사에 실패한 메일을 아예 받지 말아 달라는 뜻입니다.'][s.pol];
  $('ot').textContent=o[0];$('od').textContent=o[1];
 }
 draw();
